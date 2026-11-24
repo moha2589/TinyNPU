@@ -2,8 +2,6 @@ import numpy as np
 from torchvision import datasets
 
 PSUM_BITS = 18
-ACC_BITS = 32
-ARRAY_SIZE = 4
 
 _d = np.load("golden/w_int8.npz")
 W1 = _d["w1"].astype(np.int64)
@@ -18,8 +16,7 @@ def wrap(value, bits):
 
 
 def pe_mac(psum, x, weight):
-    assert -128 <= x <= 127
-    assert -128 <= weight <= 127
+    """Multiply and Add"""
     return wrap(psum + x * weight, PSUM_BITS)
 
 
@@ -36,37 +33,39 @@ def tile(x4, W4):
          p0   p1   p2   p3
 
     """
-    psums = [0] * ARRAY_SIZE
-    for col in range(ARRAY_SIZE):
-        for row in range(ARRAY_SIZE):
+    psums = [0, 0, 0, 0]
+    for col in range(len(psums)):
+        for row in range(len(psums)):
             psums[col] = pe_mac(psums[col], int(x4[row]), int(W4[col][row]))
     return psums
 
 
 def layer(x, W):
-    n = ARRAY_SIZE
+    """
+    Each layer has a different amount of weights (784 * 32 for layer 1 and 32 * 10 for layer 2). Each layer is given a matrix of inputs and weights and splits them into 4x4 to be sent to tile()
+    """
     outputs = [0] * len(W)
-
-    for a in range(len(W) // n):
-        totals = [0] * n
-        for b in range(len(W[0]) // n):
-            W4 = W[n * a : n * a + n, n * b : n * b + n]
-            x4 = x[n * b : n * b + n]
+    for a in range(len(W) // 4):
+        totals = [0] * 4
+        for b in range(len(W[0]) // 4):
+            W4 = W[4 * a : 4 * a + 4, 4 * b : 4 * b + 4]
+            x4 = x[4 * b : 4 * b + 4]
             part = tile(x4, W4)
-            for k in range(n):
-                totals[k] = wrap(totals[k] + part[k], ACC_BITS)
-        outputs[n * a : n * a + n] = totals
-
+            for k in range(4):
+                totals[k] = wrap(totals[k] + part[k], 32)
+        outputs[4 * a : 4 * a + 4] = totals
     return outputs
 
 
 def requantize(acc):
+    """The ReLU stage, normalize everything to be positive"""
     y = (acc * M + (1 << (SHIFT - 1))) >> SHIFT
     return max(0, min(127, y))
 
 
 def helper(W):
-    extra = -len(W) % ARRAY_SIZE
+    """??? exta is - W mod 4, than .vstack does something?"""
+    extra = -len(W) % 4
     return np.vstack([W, np.zeros((extra, W.shape[1]), dtype=W.dtype)])
 
 
@@ -77,6 +76,7 @@ def network(x):
 
 
 def quantize_image(pixels):
+    """I'm not even gonna pretend to know what this does"""
     return np.round(np.asarray(pixels, dtype=np.float64) / 255 * 127).astype(np.int64)
 
 
@@ -91,7 +91,9 @@ def test(n_images=None):
         _, digit = network(x)
         correct += digit == label
 
-    print(f"Golden model ({size} images): \n Accuracy: {(100 * correct / size):>0.1f}% \n")
+    print(
+        f"Golden model ({size} images): \n Accuracy: {(100 * correct / size):>0.1f}% \n"
+    )
 
 
 if __name__ == "__main__":

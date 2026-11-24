@@ -1,5 +1,5 @@
-import torch
 import numpy as np
+import torch
 from net import NeuralNetwork, get_dataloaders
 
 model = NeuralNetwork()
@@ -48,7 +48,7 @@ m = round(M.item() * 2**shift)
 
 
 correct = 0
-# Weights and scales do not need to be recalculated for each image. The inputs themselves do, however
+# Weights and scales do not need to be recalculated for each image. The inputs themselves do
 for X, y in test_dataloader:
     # Then, we must scale the first input. Here we know that the brightest a pixel can be is 1 so we again divide that by 127
     X = X.flatten(1)
