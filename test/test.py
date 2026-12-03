@@ -34,7 +34,7 @@ from cocotb.triggers import ClockCycles, Timer
 
 
 @cocotb.test()
-async def testPE(dut):
+async def test(dut):
     for _ in range(20):
         dut.clk.value = 1
         await Timer(1, "ns")
