@@ -1,3 +1,6 @@
+// Verilog file for one processing element(PE)
+
+
 module PE (
     input clk,
     input reset,
@@ -36,4 +39,5 @@ module PE (
                         {{2{product[15]}}, product};
         end
     end
+
 endmodule
