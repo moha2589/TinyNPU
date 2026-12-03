@@ -1,0 +1,177 @@
+
+`timescale 1ns / 1ps
+
+module compute_array_tb;
+
+    reg clk;
+    reg reset;
+
+    reg load_weight;
+
+    reg signed [7:0] weight00;
+    reg signed [7:0] weight01;
+    reg signed [7:0] weight10;
+    reg signed [7:0] weight11;
+
+    reg signed [7:0] data_row0;
+    reg signed [7:0] data_row1;
+
+    reg signed [17:0] psum_col0;
+    reg signed [17:0] psum_col1;
+
+    wire signed [17:0] result_col0;
+    wire signed [17:0] result_col1;
+
+
+    // Instantiate compute array
+    compute_array DUT (
+        .clk(clk),
+        .reset(reset),
+
+        .load_weight(load_weight),
+
+        .weight00(weight00),
+        .weight01(weight01),
+        .weight10(weight10),
+        .weight11(weight11),
+
+        .data_row0(data_row0),
+        .data_row1(data_row1),
+
+        .psum_col0(psum_col0),
+        .psum_col1(psum_col1),
+
+        .result_col0(result_col0),
+        .result_col1(result_col1)
+    );
+
+
+    // Clock generation: 10 ns period
+    always #5 clk = ~clk;
+
+
+    initial begin
+
+        $dumpfile("compute_array.vcd");
+        $dumpvars(0, compute_array_tb);
+
+        clk = 0;
+        reset = 1;
+        load_weight = 0;
+
+        weight00 = 0;
+        weight01 = 0;
+        weight10 = 0;
+        weight11 = 0;
+
+        data_row0 = 0;
+        data_row1 = 0;
+
+        psum_col0 = 0;
+        psum_col1 = 0;
+
+
+        // -------------------------
+        // TEST 1: Reset
+        // -------------------------
+
+        @(posedge clk);
+        #1;
+
+        reset = 0;
+
+
+        // -------------------------
+        // TEST 2: Load weights
+        // -------------------------
+
+        @(negedge clk);
+
+        load_weight = 1;
+
+        weight00 = 1;
+        weight01 = 2;
+        weight10 = 3;
+        weight11 = 4;
+
+        @(posedge clk);
+        #1;
+
+        load_weight = 0;
+
+        $display("Weights loaded");
+
+
+        // -------------------------
+        // TEST 3: First input cycle
+        // -------------------------
+
+        @(negedge clk);
+
+        data_row0 = 2;
+        data_row1 = 5;
+
+        psum_col0 = 10;
+        psum_col1 = 20;
+
+        @(posedge clk);
+        #1;
+
+        $display("Cycle 1: col0 = %0d, col1 = %0d",
+                 result_col0, result_col1);
+
+        if (result_col0 !== 15)
+            $display("ERROR: Cycle 1 col0");
+
+        if (result_col1 !== 0)
+            $display("ERROR: Cycle 1 col1");
+
+
+        // -------------------------
+        // TEST 4: Second input cycle
+        // -------------------------
+
+        @(negedge clk);
+
+        data_row0 = 0;
+        data_row1 = 5;
+
+        @(posedge clk);
+        #1;
+
+        $display("Cycle 2: col0 = %0d, col1 = %0d",
+                 result_col0, result_col1);
+
+        if (result_col0 !== 27)
+            $display("ERROR: Cycle 2 col0");
+
+        if (result_col1 !== 40)
+            $display("ERROR: Cycle 2 col1");
+
+
+        // -------------------------
+        // TEST 5: Pipeline propagation
+        // -------------------------
+
+        @(negedge clk);
+
+        data_row1 = 0;
+
+        @(posedge clk);
+        #1;
+
+        $display("Cycle 3: col0 = %0d, col1 = %0d",
+                 result_col0, result_col1);
+
+        if (result_col1 !== 44)
+            $display("ERROR: Cycle 3 col1");
+
+
+        $display("Simulation complete!");
+
+        #10;
+        $finish;
+
+    end
+
+endmodule
