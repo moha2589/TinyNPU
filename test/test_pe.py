@@ -9,8 +9,6 @@ from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "golden"))
 import golden
 
-weight = 2
-
 
 @cocotb.test()
 async def testPE(dut):
@@ -28,16 +26,17 @@ async def testPE(dut):
     await FallingEdge(dut.clk)
     dut.reset.value = 0
 
-    # Load the weights on a falling edge to be stored on the next rising edge
-    dut.load_weight.value = 1
-    dut.weight_in.value = weight
-    await FallingEdge(dut.clk)
-    dut.load_weight.value = 0
-
     # Send in inputs
-    for _ in range(20):
+    for _ in range(200):
+        # Load the weights on a falling edge to be stored on the next rising edge
+        weight = random.randint(-128, 127)
         x = random.randint(-128, 127)
-        y = random.randint(-2 ^ 17, 2 ^ 17 - 1)
+        y = random.randint(-(2**17), 2**17 - 1)
+        await FallingEdge(dut.clk)
+        dut.load_weight.value = 1
+        dut.weight_in.value = weight
+        await FallingEdge(dut.clk)
+        dut.load_weight.value = 0
         await FallingEdge(dut.clk)  # must be included to pass over ReadOnly()
         dut.data_in.value = x
         dut.psum_in.value = y
@@ -46,5 +45,5 @@ async def testPE(dut):
         actual = dut.psum_out.value.to_signed()
         expected = golden.pe_mac(y, x, weight)
         assert actual == expected, (
-            f"x={x} weight = {weight}: got {actual}, expected{expected}"
+            f"x = {x} weight = {weight} sum = {y}: got {actual}, expected {expected}"
         )
