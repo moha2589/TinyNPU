@@ -1,7 +1,7 @@
 # Tiny Tapeout project information
 project:
   title: "TinyNPU" # Project title
-  author: "Ayman, Nishanth" # Your name
+  author: "Ayman, Nishanth, Charles" # Your name
   discord: "" # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
   description: "A tiny neural network accelerator" # One line description of what your project does
   language: "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc

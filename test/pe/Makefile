@@ -1,9 +1,9 @@
-# Test PE.v on its own:  make -f Makefile.pe
+# Test PE.v on its own:  cd test/pe && make
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
 WAVES = 1
 
-SRC_DIR = $(PWD)/../src
+SRC_DIR = $(PWD)/../../src
 
 # Only the PE is compiled
 VERILOG_SOURCES = $(SRC_DIR)/PE.v
@@ -14,7 +14,7 @@ TOPLEVEL = PE
 # Runs the tests in test_pe.py
 COCOTB_TEST_MODULES = test_pe
 
-# Separate build folder so it doesn't clash with the main Makefile
-SIM_BUILD = sim_build/pe
+# Build files stay inside this folder
+SIM_BUILD = sim_build
 
 include $(shell cocotb-config --makefiles)/Makefile.sim

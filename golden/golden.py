@@ -1,9 +1,11 @@
+import os
+
 import numpy as np
 from torchvision import datasets
 
 PSUM_BITS = 18
 
-_d = np.load("golden/w_int8.npz")
+_d = np.load(os.path.join(os.path.dirname(__file__), "w_int8.npz"))
 W1 = _d["w1"].astype(np.int64)
 W2 = _d["w2"].astype(np.int64)
 M = int(_d["m"])
@@ -34,9 +36,9 @@ def tile(x4, W4):
 
     """
     psums = [0, 0, 0, 0]
-    for col in range(len(psums)):
-        for row in range(len(psums)):
-            psums[col] = pe_mac(psums[col], int(x4[row]), int(W4[col][row]))
+    for row in range(len(psums)):
+        for col in range(len(psums)):
+            psums[col] = pe_mac(psums[col], int(x4[row]), int(W4[row][col]))
     return psums
 
 
@@ -58,20 +60,20 @@ def layer(x, W):
 
 
 def requantize(acc):
-    """The ReLU stage, normalize everything to be positive"""
+    """The ReLU stage, normalize everything to be between 0 -> 127"""
     y = (acc * M + (1 << (SHIFT - 1))) >> SHIFT
     return max(0, min(127, y))
 
 
-def helper(W):
-    """??? exta is - W mod 4, than .vstack does something?"""
+def pad_0_rows(W):
+    """This helper functions pads the W with extra 0 rows such that it can be split into tiles"""
     extra = -len(W) % 4
     return np.vstack([W, np.zeros((extra, W.shape[1]), dtype=W.dtype)])
 
 
 def network(x):
     hidden = [requantize(v) for v in layer(x, W1)]
-    scores = layer(np.array(hidden), helper(W2))[: len(W2)]
+    scores = layer(np.array(hidden), pad_0_rows(W2))[: len(W2)]
     return scores, int(np.argmax(scores))
 
 

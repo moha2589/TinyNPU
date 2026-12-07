@@ -6,7 +6,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "golden"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "golden"))
 import golden
 
 
@@ -26,18 +26,17 @@ async def testPE(dut):
     await FallingEdge(dut.clk)
     dut.reset.value = 0
 
-    # Send in inputs
     for _ in range(200):
-        # Load the weights on a falling edge to be stored on the next rising edge
+        # Send in inputs
         weight = random.randint(-128, 127)
         x = random.randint(-128, 127)
         y = random.randint(-(2**17), 2**17 - 1)
         await FallingEdge(dut.clk)
+        # Signal and set the weight
         dut.load_weight.value = 1
         dut.weight_in.value = weight
         await FallingEdge(dut.clk)
         dut.load_weight.value = 0
-        await FallingEdge(dut.clk)  # must be included to pass over ReadOnly()
         dut.data_in.value = x
         dut.psum_in.value = y
         await RisingEdge(dut.clk)
