@@ -25,6 +25,7 @@ async def testOS(dut):
         return a
 
     x = (helper(1), helper(128), random.randint(-(2**24), 24), -(2**24), 2**24)
+
     for i in x:
         dut.acc.value = i
         await Timer(1, unit="ns")
