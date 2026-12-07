@@ -50,6 +50,8 @@ def layer(x, W):
     for a in range(len(W) // 4):
         totals = [0] * 4
         for b in range(len(W[0]) // 4):
+            # W is stored PyTorch-style as W[output][input]. The array wants
+            # W4[row][col] = weight from input row to output col, so transpose.
             W4 = W[4 * a : 4 * a + 4, 4 * b : 4 * b + 4].T
             x4 = x[4 * b : 4 * b + 4]
             part = tile(x4, W4)
@@ -82,6 +84,18 @@ def quantize_image(pixels):
     return np.round(np.asarray(pixels, dtype=np.float64) / 255 * 127).astype(np.int64)
 
 
+def self_check():
+    """layer() must give the same answer as plain matrix multiplication."""
+    rng = np.random.default_rng(0)
+    x = rng.integers(0, 128, W1.shape[1])
+    assert np.array_equal(layer(x, W1), W1 @ x), "layer() disagrees with W1 @ x"
+    h = rng.integers(0, 128, W2.shape[1])
+    assert np.array_equal(layer(h, pad_0_rows(W2))[: len(W2)], W2 @ h), (
+        "layer() disagrees with W2 @ h"
+    )
+    print("golden self-check passed")
+
+
 def test(n_images=None):
     test_data = datasets.MNIST(root="data", train=False, download=True)
     size = len(test_data) if n_images is None else n_images
@@ -99,4 +113,5 @@ def test(n_images=None):
 
 
 if __name__ == "__main__":
+    self_check()
     test(n_images=500)
