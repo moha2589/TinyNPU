@@ -31,10 +31,20 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
+      - name: Run unit tests (PE, output stage)
+        run: |
+          for t in pe output_stage; do
+            (cd test/$t && make clean && make)
+            python -m cocotb_tools.check_results test/$t/results.xml
+          done
+
       - name: Test Summary
         uses: test-summary/action@v2.4
         with:
-          paths: "test/results.xml"
+          paths: |
+            test/results.xml
+            test/pe/results.xml
+            test/output_stage/results.xml
         if: always()
 
       - name: upload waveform and test results

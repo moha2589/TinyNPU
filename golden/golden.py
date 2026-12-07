@@ -1,9 +1,9 @@
 import os
 
 import numpy as np
-from torchvision import datasets
 
-PSUM_BITS = 18
+PSUM_BITS = 18  # width of a psum inside the array (PE.v)
+ACC_BITS = 25  # width of each column accumulator (output_stage.v)
 
 _d = np.load(os.path.join(os.path.dirname(__file__), "w_int8.npz"))
 W1 = _d["w1"].astype(np.int64)
@@ -56,7 +56,7 @@ def layer(x, W):
             x4 = x[4 * b : 4 * b + 4]
             part = tile(x4, W4)
             for k in range(4):
-                totals[k] = wrap(totals[k] + part[k], 32)
+                totals[k] = wrap(totals[k] + part[k], ACC_BITS)
         outputs[4 * a : 4 * a + 4] = totals
     return outputs
 
@@ -97,6 +97,9 @@ def self_check():
 
 
 def test(n_images=None):
+    # Imported here so the hardware tests don't need torchvision installed
+    from torchvision import datasets
+
     test_data = datasets.MNIST(root="data", train=False, download=True)
     size = len(test_data) if n_images is None else n_images
     correct = 0
