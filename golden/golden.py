@@ -50,7 +50,7 @@ def layer(x, W):
     for a in range(len(W) // 4):
         totals = [0] * 4
         for b in range(len(W[0]) // 4):
-            W4 = W[4 * a : 4 * a + 4, 4 * b : 4 * b + 4]
+            W4 = W[4 * a : 4 * a + 4, 4 * b : 4 * b + 4].T
             x4 = x[4 * b : 4 * b + 4]
             part = tile(x4, W4)
             for k in range(4):

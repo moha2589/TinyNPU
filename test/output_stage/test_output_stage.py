@@ -4,8 +4,6 @@ import sys
 
 import cocotb
 from cocotb.triggers import Timer
-# from cocotb.clock import Clock
-# from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "golden"))
 
