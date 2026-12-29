@@ -31,3 +31,8 @@ runs/
 *.pth
 # Downloaded datasets (MNIST)
 data/
+
+# Local Nix dev shell
+shell.nix
+.envrc
+.direnv/

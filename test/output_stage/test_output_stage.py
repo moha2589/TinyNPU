@@ -22,7 +22,7 @@ async def testOS(dut):
             y = (a * 25 + (1 << (16 - 1))) >> 16
         return a
 
-    x = (helper(1), helper(128), random.randint(-(2**24), 24), -(2**24), 2**24)
+    x = (helper(1), helper(128), random.randint(-(2**24), 24), -(2**24), 2**24 - 1)
 
     for i in x:
         dut.acc.value = i
